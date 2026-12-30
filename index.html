@@ -70,136 +70,45 @@ function build(){
  canvas.height=h*dpr;
  ctx.setTransform(dpr,0,0,dpr,0,0);
 
- // Компактное классическое сердце
- const s=Math.min(w*0.0068,h*0.0065);
- const width=100*s;
- const height=90*s;
- const cx=w/2;
- const cy=h/2;
+ // Компактное классическое 
+ // Более округлое и широкое сердце
+ const s = Math.min(w * 0.0061, h * 0.0058);
+ const width = 112 * s;
+ const height = 100 * s;
+ const cx = w / 2;
+ const cy = h / 2;
+ const left = cx - width / 2;
+ const top = cy - height / 2;
 
- const left=cx-width/2;
- const top=cy-height/2;
+ const p = new Path2D();
 
- const p=new Path2D();
- p.moveTo(cx,top+height*0.96);
+ p.moveTo(cx, top + height * 0.94);
 
- // Левая округлая половина
+ // Левая большая округлая половина
  p.bezierCurveTo(
-  left+width*0.39,top+height*0.69,
-  left,top+height*0.48,
-  left,top+height*0.29
+   left + width * 0.35, top + height * 0.72,
+   left - width * 0.04, top + height * 0.48,
+   left + width * 0.03, top + height * 0.25
  );
  p.bezierCurveTo(
-  left,top+height*0.10,
-  left+width*0.20,top,
-  left+width*0.35,top
- );
-
- // Впадинка между половинками
- p.bezierCurveTo(
-  left+width*0.43,top,
-  cx-width*0.035,top+height*0.06,
-  cx,top+height*0.19
+   left + width * 0.08, top + height * 0.02,
+   left + width * 0.39, top - height * 0.02,
+   cx, top + height * 0.23
  );
 
- // Правая округлая половина
+ // Правая большая округлая половина
  p.bezierCurveTo(
-  cx+width*0.035,top+height*0.06,
-  left+width*0.57,top,
-  left+width*0.65,top
+   left + width * 0.61, top - height * 0.02,
+   left + width * 0.92, top + height * 0.02,
+   left + width * 0.97, top + height * 0.25
  );
  p.bezierCurveTo(
-  left+width*0.80,top,
-  left+width,top+height*0.10,
-  left+width,top+height*0.29
+   left + width * 1.04, top + height * 0.48,
+   left + width * 0.65, top + height * 0.72,
+   cx, top + height * 0.94
  );
- p.bezierCurveTo(
-  left+width,top+height*0.48,
-  left+width*0.61,top+height*0.69,
-  cx,top+height*0.96
- );
+
  p.closePath();
 
- rows=[];
- ctx.font=fontSize+"px Arial,sans-serif";
-
- // Плотные горизонтальные ряды
- const step=5.1;
- const scanStep=1;
-
- for(let y=top;y<=top+height;y+=step){
-  let segments=[];
-  let inside=false;
-  let begin=left;
-
-  for(let x=left;x<=left+width;x+=scanStep){
-   const ok=ctx.isPointInPath(p,x,y);
-
-   if(ok&&!inside){
-    begin=x;
-    inside=true;
-   }
-   if(!ok&&inside){
-    segments.push([begin,x]);
-    inside=false;
-   }
-  }
-  if(inside)segments.push([begin,left+width]);
-
-  if(segments.length){
-   rows.push({y,segments});
-  }
- }
- start=performance.now();
-}
-
-function draw(now){
- const w=innerWidth,h=innerHeight;
- ctx.fillStyle="#000";
- ctx.fillRect(0,0,w,h);
-
- const progress=Math.min(1,(now-start)/6500);
- const count=Math.floor(rows.length*progress);
-
- ctx.font=fontSize+"px Arial,sans-serif";
- ctx.textBaseline="middle";
- ctx.textAlign="left";
- ctx.fillStyle="#ff1744";
-
- let index=0;
-
- for(let i=0;i<count;i++){
-  const row=rows[i];
-
-  for(const [x1,x2] of row.segments){
-   ctx.save();
-   ctx.beginPath();
-   ctx.rect(x1,row.y-3.1,x2-x1,6.2);
-   ctx.clip();
-
-   let x=x1;
-   let guard=0;
-
-   while(x<x2&&guard<1000){
-    const phrase=phrases[index++%phrases.length];
-    const width=ctx.measureText(phrase).width;
-    ctx.fillText(phrase,x,row.y);
-    x+=width+0.25;
-    guard++;
-   }
-   ctx.restore();
-  }
- }
- requestAnimationFrame(draw);
-}
-
-window.addEventListener("resize",build);
-build();
-requestAnimationFrame(draw);
-</script>
-</body>
-</html>
-</body>
-</html>
-
-
+ 
+ 
