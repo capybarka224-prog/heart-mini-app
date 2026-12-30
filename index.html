@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#000}
-canvas{width:100%;height:100%;display:block}
+canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -61,15 +61,7 @@ const canvas=document.getElementById("heart");
 const ctx=canvas.getContext("2d");
 let rows=[];
 let start=0;
-let fontSize=6.2;
-
-function heartPoint(t){
- return {
-  x:16*Math.pow(Math.sin(t),3),
-  y:13*Math.cos(t)-5*Math.cos(2*t)
-    -2*Math.cos(3*t)-Math.cos(4*t)
- };
-}
+let fontSize=6;
 
 function build(){
  const w=innerWidth,h=innerHeight;
@@ -78,40 +70,84 @@ function build(){
  canvas.height=h*dpr;
  ctx.setTransform(dpr,0,0,dpr,0,0);
 
- const polygon=[];
- for(let i=0;i<=1200;i++){
-  polygon.push(heartPoint(i/1200*Math.PI*2));
- }
-
- const minY=Math.min(...polygon.map(p=>p.y));
- const maxY=Math.max(...polygon.map(p=>p.y));
- const scale=Math.min(w/38,h/34)*0.94;
+ // Компактное классическое сердце
+ const s=Math.min(w*0.0068,h*0.0065);
+ const width=100*s;
+ const height=90*s;
  const cx=w/2;
  const cy=h/2;
- const spacing=6.1;
+
+ const left=cx-width/2;
+ const top=cy-height/2;
+
+ const p=new Path2D();
+ p.moveTo(cx,top+height*0.96);
+
+ // Левая округлая половина
+ p.bezierCurveTo(
+  left+width*0.39,top+height*0.69,
+  left,top+height*0.48,
+  left,top+height*0.29
+ );
+ p.bezierCurveTo(
+  left,top+height*0.10,
+  left+width*0.20,top,
+  left+width*0.35,top
+ );
+
+ // Впадинка между половинками
+ p.bezierCurveTo(
+  left+width*0.43,top,
+  cx-width*0.035,top+height*0.06,
+  cx,top+height*0.19
+ );
+
+ // Правая округлая половина
+ p.bezierCurveTo(
+  cx+width*0.035,top+height*0.06,
+  left+width*0.57,top,
+  left+width*0.65,top
+ );
+ p.bezierCurveTo(
+  left+width*0.80,top,
+  left+width,top+height*0.10,
+  left+width,top+height*0.29
+ );
+ p.bezierCurveTo(
+  left+width,top+height*0.48,
+  left+width*0.61,top+height*0.69,
+  cx,top+height*0.96
+ );
+ p.closePath();
 
  rows=[];
  ctx.font=fontSize+"px Arial,sans-serif";
 
- for(let y=minY;y<=maxY;y+=(spacing/scale)){
-  const intersections=[];
+ // Плотные горизонтальные ряды
+ const step=5.1;
+ const scanStep=1;
 
-  for(let i=0;i<polygon.length-1;i++){
-   const a=polygon[i],b=polygon[i+1];
-   if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y)){
-    const x=a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y);
-    intersections.push(x);
+ for(let y=top;y<=top+height;y+=step){
+  let segments=[];
+  let inside=false;
+  let begin=left;
+
+  for(let x=left;x<=left+width;x+=scanStep){
+   const ok=ctx.isPointInPath(p,x,y);
+
+   if(ok&&!inside){
+    begin=x;
+    inside=true;
+   }
+   if(!ok&&inside){
+    segments.push([begin,x]);
+    inside=false;
    }
   }
+  if(inside)segments.push([begin,left+width]);
 
-  intersections.sort((a,b)=>a-b);
-
-  if(intersections.length>=2){
-   rows.push({
-    x1:cx+intersections[0]*scale,
-    x2:cx+intersections[intersections.length-1]*scale,
-    y:cy-y*scale
-   });
+  if(segments.length){
+   rows.push({y,segments});
   }
  }
  start=performance.now();
@@ -133,23 +169,26 @@ function draw(now){
  let index=0;
 
  for(let i=0;i<count;i++){
-  const r=rows[i];
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(r.x1,r.y-3.3,r.x2-r.x1,6.6);
-  ctx.clip();
+  const row=rows[i];
 
-  let x=r.x1-1;
-  let guard=0;
+  for(const [x1,x2] of row.segments){
+   ctx.save();
+   ctx.beginPath();
+   ctx.rect(x1,row.y-3.1,x2-x1,6.2);
+   ctx.clip();
 
-  while(x<r.x2&&guard<1000){
-   const phrase=phrases[index++%phrases.length];
-   const width=ctx.measureText(phrase).width;
-   ctx.fillText(phrase,x,r.y);
-   x+=width+0.7;
-   guard++;
+   let x=x1;
+   let guard=0;
+
+   while(x<x2&&guard<1000){
+    const phrase=phrases[index++%phrases.length];
+    const width=ctx.measureText(phrase).width;
+    ctx.fillText(phrase,x,row.y);
+    x+=width+0.25;
+    guard++;
+   }
+   ctx.restore();
   }
-  ctx.restore();
  }
  requestAnimationFrame(draw);
 }
@@ -160,4 +199,7 @@ requestAnimationFrame(draw);
 </script>
 </body>
 </html>
+</body>
+</html>
+
 
