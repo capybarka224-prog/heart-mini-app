@@ -1,0 +1,161 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Heart ❤️</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+</style>
+</head>
+<body>
+<canvas id="heart"></canvas>
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+const canvas = document.getElementById("heart");
+const ctx = canvas.getContext("2d");
+
+const phrases = [
+"Я тебя люблю","I love you","Je t'aime","Te amo",
+"Ti amo","Ich liebe dich","Eu te amo","Seni seviyorum",
+"愛してる","我爱你","사랑해","أحبك",
+"Σ' αγαπώ","Kocham cię","Я тебе кохаю","Miluji tě",
+"Ik hou van jou","Jag älskar dig","Jeg elsker deg",
+"Rakastan sinua","Ég elska þig","T'estimo",
+"Te iubesc","Volim te","Ljubim te","Miluji ťa",
+"Szerelek","Szeretlek","Kocham ciebie","Te iubesc",
+"Te quiero","Amo-te","Aš tave myliu","Es tevi mīlu",
+"Ma armastan sind","Mahal kita","Iniibig kita",
+"ฉันรักคุณ","Anh yêu em","Em yêu anh",
+"நான் உன்னை காதலிக்கிறேன்","நான் உன்னை நேசிக்கிறேன்",
+"હું તને પ્રેમ કરું છું","আমি তোমাকে ভালোবাসি",
+"میں تم سے محبت کرتا ہوں","دوستت دارم",
+"من دوستت دارم","אני אוהב אותך","אני אוהבת אותך",
+"אני אוהב אותך","אני אוהבת אותך","אני אוהב אותך",
+"Ngiyakuthanda","Ek het jou lief","Ndinokuda",
+"Mo nifẹ rẹ","A hụrụ m gị n'anya","Nakupenda",
+"Ndagukunda","Ke a go rata","Inħobbok",
+"Te sakam","Обичам те","Miluji tě",
+"Maite zaitut","Tha gaol agam ort",
+"Rwy'n dy garu di","Dw i'n dy garu di",
+"Mi amas vin","Të dua","Ti tengu caru",
+"Ua here vau ia oe","Aloha wau iā ʻoe",
+"Ou te alofa ia te oe","Kuv hlub koj",
+"ฉันรักเธอ","S'agapo","Ya tebya lyublyu",
+"Minä rakastan sinua","Jeg elsker dig",
+"Jag tycker om dig","Ik hou van je",
+"Te iubesc mult","Amo você","Eu gosto de você",
+"Main tumse pyar karta hoon",
+"मुझे तुमसे प्यार है","میں تم سے پیار کرتا ہوں",
+"હું તને ચાહું છું","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
+"నేను నిన్ను ప్రేమిస్తున్నాను",
+"நான் உன்னை நேசிக்கிறேன்",
+"Ман туро дӯст медорам",
+"Мен сені сүйемін","Мен сени жакшы көрөм",
+"Би чамд хайртай","Ես քեզ սիրում եմ",
+"მიყვარხარ","Seni seviyorum",
+"Ez te hez dikim","زه تا سره مینه لرم",
+"أحبك كثيراً","我愛你","愛しています",
+"사랑합니다","Anh thương em","Mahal kita",
+"Palangga ta ka","Aku cinta kamu",
+"Saya cinta padamu","Aku tresna sampeyan",
+"Abdi bogoh ka anjeun","Kuv hlub koj",
+"Kaun hoon tumse pyar karta"
+];
+
+let items = [];
+let animationStart = 0;
+const duration = 5000;
+
+function heart(x, y) {
+  const a = x*x + y*y - 1;
+  return a*a*a - x*x*y*y*y <= 0;
+}
+
+function build() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const scale = Math.min(w * 0.43, h * 0.39);
+  const cx = w / 2;
+  const cy = h * 0.49;
+  const stepX = 47;
+  const stepY = 11;
+  items = [];
+  let index = 0;
+
+  for (let py = -scale; py <= scale; py += stepY) {
+    for (let px = -scale; px <= scale; px += stepX) {
+      const x = px / scale;
+      const y = -py / scale;
+
+      if (heart(x, y)) {
+        const phrase = phrases[index % phrases.length];
+        items.push({
+          x: cx + px,
+          y: cy + py,
+          phrase,
+          delay: Math.random() * 0.35
+        });
+        index++;
+      }
+    }
+  }
+  animationStart = performance.now();
+}
+
+function draw(now) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, w, h);
+
+  const progress = Math.min((now - animationStart) / duration, 1);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "7.5px Arial, sans-serif";
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const reveal = Math.max(0, Math.min(
+      1, (progress - item.delay) / 0.65
+    ));
+    if (reveal <= 0) continue;
+
+    ctx.globalAlpha = reveal;
+    ctx.fillStyle = "#ff1744";
+    ctx.fillText(item.phrase, item.x, item.y);
+  }
+
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener("resize", () => build());
+build();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
